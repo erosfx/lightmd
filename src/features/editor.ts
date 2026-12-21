@@ -14,7 +14,22 @@ import "@milkdown/crepe/theme/frame.css";
 import { EditorView, basicSetup } from "codemirror";
 import { markdown } from "@codemirror/lang-markdown";
 import { LanguageDescription, StreamLanguage } from "@codemirror/language";
+import { commandsCtx } from "@milkdown/kit/core";
+import {
+  toggleStrongCommand, toggleEmphasisCommand, toggleInlineCodeCommand,
+  wrapInHeadingCommand, turnIntoTextCommand, toggleBlockquoteCommand,
+  toggleBulletListCommand, toggleOrderedListCommand, createCodeBlockCommand,
+  insertHrCommand, insertImageCommand, toggleLinkCommand,
+} from "@milkdown/kit/preset/commonmark";
+import {
+  toggleStrikethroughCommand, toggleTaskListCommand, insertTableCommand,
+} from "@milkdown/kit/preset/gfm";
 import { resolveAssetUrl } from "./platform";
+
+export type FormatAction =
+  | "bold" | "italic" | "strike" | "code" | "link"
+  | "h1" | "h2" | "h3" | "text" | "quote"
+  | "bullet" | "ordered" | "task" | "table" | "codeblock" | "hr" | "image";
 
 /** 代码块只注册常用语言（计划书：高亮按需加载，防体积膨胀） */
 const codeLanguages: LanguageDescription[] = [
@@ -194,6 +209,43 @@ export class WysiwygEditor {
     this.root.querySelector<HTMLElement>(".ProseMirror")?.focus();
   }
 
+  /** 常驻格式工具栏：调用 Milkdown 命令作用于当前选区/光标块 */
+  execFormat(action: FormatAction, payload?: string): boolean {
+    if (!this.crepe) return false;
+    let ok = false;
+    this.crepe.editor.action((ctx) => {
+      const commands = ctx.get(commandsCtx);
+      switch (action) {
+        case "bold": ok = commands.call(toggleStrongCommand.key); break;
+        case "italic": ok = commands.call(toggleEmphasisCommand.key); break;
+        case "strike": ok = commands.call(toggleStrikethroughCommand.key); break;
+        case "code": ok = commands.call(toggleInlineCodeCommand.key); break;
+        case "link":
+          ok = commands.call(toggleLinkCommand.key, { href: payload ?? "https://" });
+          break;
+        case "h1": ok = commands.call(wrapInHeadingCommand.key, 1); break;
+        case "h2": ok = commands.call(wrapInHeadingCommand.key, 2); break;
+        case "h3": ok = commands.call(wrapInHeadingCommand.key, 3); break;
+        case "text": ok = commands.call(turnIntoTextCommand.key); break;
+        case "quote": ok = commands.call(toggleBlockquoteCommand.key); break;
+        case "bullet": ok = commands.call(toggleBulletListCommand.key); break;
+        case "ordered": ok = commands.call(toggleOrderedListCommand.key); break;
+        case "task": ok = commands.call(toggleTaskListCommand.key); break;
+        case "table": ok = commands.call(insertTableCommand.key, { row: 3, col: 3 }); break;
+        case "codeblock": ok = commands.call(createCodeBlockCommand.key); break;
+        case "hr": ok = commands.call(insertHrCommand.key); break;
+        case "image":
+          ok = commands.call(insertImageCommand.key, {
+            src: payload ?? "",
+            alt: "图片",
+          });
+          break;
+      }
+    });
+    this.focus();
+    return ok;
+  }
+
   async destroy(): Promise<void> {
     if (this.crepe) {
       const c = this.crepe;
@@ -268,5 +320,70 @@ export class SourceEditor {
 
   focus(): void {
     this.view?.focus();
+  }
+
+  /** 源码模式格式工具栏：包裹选区 / 行首前缀 / 插入片段 */
+  applyFormat(action: FormatAction, payload?: string): void {
+    if (!this.view) return;
+    const view = this.view;
+    const { from, to } = view.state.selection.main;
+    const selected = view.state.sliceDoc(from, to);
+
+    const wrap = (before: string, after: string, placeholder: string) => {
+      const text = selected || placeholder;
+      view.dispatch({
+        changes: { from, to, insert: `${before}${text}${after}` },
+        selection: {
+          anchor: from + before.length,
+          head: from + before.length + text.length,
+        },
+      });
+    };
+    const linePrefix = (prefix: string) => {
+      const doc = view.state.doc;
+      const startLine = doc.lineAt(from).number;
+      const endLine = doc.lineAt(to).number;
+      const changes = [];
+      for (let n = startLine; n <= endLine; n++) {
+        const line = doc.line(n);
+        const stripped = line.text.replace(
+          /^(#{1,6}\s+|>\s?|[-*+]\s+(\[[ xX]\]\s+)?|\d+[.)]\s+)/,
+          "",
+        );
+        changes.push({ from: line.from, to: line.to, insert: prefix + stripped });
+      }
+      view.dispatch({ changes });
+    };
+    const insertBlock = (snippet: string) => {
+      const needsNl = from > 0 && view.state.sliceDoc(from - 1, from) !== "\n";
+      const text = `${needsNl ? "\n\n" : ""}${snippet}\n`;
+      view.dispatch({
+        changes: { from, to, insert: text },
+        selection: { anchor: from + text.length },
+      });
+    };
+
+    switch (action) {
+      case "bold": wrap("**", "**", "加粗文字"); break;
+      case "italic": wrap("*", "*", "斜体文字"); break;
+      case "strike": wrap("~~", "~~", "删除线"); break;
+      case "code": wrap("`", "`", "代码"); break;
+      case "link": wrap("[", `](${payload ?? "https://"})`, "链接文字"); break;
+      case "h1": linePrefix("# "); break;
+      case "h2": linePrefix("## "); break;
+      case "h3": linePrefix("### "); break;
+      case "text": linePrefix(""); break;
+      case "quote": linePrefix("> "); break;
+      case "bullet": linePrefix("- "); break;
+      case "ordered": linePrefix("1. "); break;
+      case "task": linePrefix("- [ ] "); break;
+      case "table":
+        insertBlock("| 列 1 | 列 2 | 列 3 |\n|---|---|---|\n|  |  |  |\n|  |  |  |");
+        break;
+      case "codeblock": insertBlock("```\n代码\n```"); break;
+      case "hr": insertBlock("---"); break;
+      case "image": insertBlock(`![图片](${payload ?? ""})`); break;
+    }
+    view.focus();
   }
 }

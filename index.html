@@ -40,6 +40,7 @@
             </div>
           </div>
           <button id="btn-theme" class="icon-btn" title="主题：跟随系统 / 浅色 / 深色"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none"/></svg></button>
+          <button id="btn-settings" class="icon-btn" title="设置"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg></button>
           <span class="win-controls" id="win-controls" hidden>
             <button id="win-min" class="win-btn" title="最小化">−</button>
             <button id="win-max" class="win-btn" title="最大化 / 还原">▢</button>
@@ -47,6 +48,30 @@
           </span>
         </div>
       </header>
+
+      <!-- 常驻格式工具栏（所见即所得 / 源码模式） -->
+      <div id="format-bar" role="toolbar" aria-label="格式">
+        <button data-format="h1" title="一级标题">H1</button>
+        <button data-format="h2" title="二级标题">H2</button>
+        <button data-format="h3" title="三级标题">H3</button>
+        <button data-format="text" title="正文">正文</button>
+        <span class="fmt-sep"></span>
+        <button data-format="bold" title="加粗（Ctrl+B）"><b>B</b></button>
+        <button data-format="italic" title="斜体（Ctrl+I）"><i>I</i></button>
+        <button data-format="strike" title="删除线"><s>S</s></button>
+        <button data-format="code" title="行内代码">&lt;/&gt;</button>
+        <button data-format="link" title="插入链接">链接</button>
+        <span class="fmt-sep"></span>
+        <button data-format="quote" title="引用">❝</button>
+        <button data-format="bullet" title="无序列表">• 列表</button>
+        <button data-format="ordered" title="有序列表">1. 列表</button>
+        <button data-format="task" title="任务列表">☑ 任务</button>
+        <span class="fmt-sep"></span>
+        <button data-format="table" title="插入表格">▦ 表格</button>
+        <button data-format="codeblock" title="代码块">代码块</button>
+        <button data-format="image" title="插入图片">图片</button>
+        <button data-format="hr" title="分割线">— 分割线</button>
+      </div>
 
       <!-- 查找替换 -->
       <div id="find-bar" hidden>
@@ -95,6 +120,50 @@
         <h3 id="modal-title"></h3>
         <p id="modal-body"></p>
         <div id="modal-actions"></div>
+      </div>
+    </div>
+
+    <!-- 设置面板 -->
+    <div id="settings-backdrop" hidden>
+      <div id="settings" role="dialog" aria-modal="true" aria-label="设置">
+        <div class="settings-head">
+          <h3>设置</h3>
+          <button id="settings-close" class="icon-btn" title="关闭">✕</button>
+        </div>
+
+        <div class="setting-group">
+          <div class="setting-title">默认打开方式</div>
+          <p class="setting-desc">把 LightMD 设为 .md / .markdown 文件的默认打开应用。Windows 要求在系统设置里确认：打开后搜索「.md」，选择 LightMD。</p>
+          <button id="btn-default-app" class="primary-btn">打开 Windows 默认应用设置</button>
+        </div>
+
+        <div class="setting-group">
+          <div class="setting-title">外观与编辑</div>
+          <label class="setting-row">主题
+            <select id="set-theme">
+              <option value="system">跟随系统</option>
+              <option value="light">浅色</option>
+              <option value="dark">深色</option>
+            </select>
+          </label>
+          <label class="setting-row">启动默认模式
+            <select id="set-default-mode">
+              <option value="wysiwyg">所见即所得</option>
+              <option value="source">源码</option>
+              <option value="preview">预览</option>
+            </select>
+          </label>
+          <label class="setting-row">编辑字号 <span id="set-font-size-val">16px</span>
+            <input type="range" id="set-font-size" min="13" max="22" step="1" value="16" />
+          </label>
+          <label class="setting-row check"><input type="checkbox" id="set-autosave" /> 自动保存（改完约 1.5 秒后保存）</label>
+          <label class="setting-row check"><input type="checkbox" id="set-outline" /> 启动时打开大纲侧栏</label>
+        </div>
+
+        <div class="setting-group">
+          <div class="setting-title">关于</div>
+          <p class="setting-desc">LightMD（轻阅）v1.1.0 · 轻量 Markdown 阅读与编辑器，完全离线。<br />快捷键：Ctrl+O 打开 · Ctrl+S 保存 · Ctrl+F 查找 · Ctrl+1/2/3 切换模式 · Ctrl+\ 大纲</p>
+        </div>
       </div>
     </div>
 

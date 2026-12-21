@@ -11,6 +11,7 @@
   --hover: rgba(0, 0, 0, 0.05);
   --shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
   --radius: 12px;
+  --editor-font-size: 16px;
   --font: -apple-system, "Segoe UI Variable", "Segoe UI", "Microsoft YaHei", sans-serif;
   --mono: "Cascadia Code", "JetBrains Mono", Consolas, "Microsoft YaHei", monospace;
 }
@@ -99,6 +100,59 @@ button { font-family: inherit; cursor: pointer; color: inherit; }
 .win-btn:hover { background: var(--hover); }
 .win-btn.close:hover { background: #e81123; color: #fff; }
 
+/* ---------- 常驻格式工具栏 ---------- */
+#format-bar {
+  display: flex; align-items: center; gap: 2px; flex-wrap: wrap;
+  padding: 5px 12px;
+  background: var(--surface-2);
+  backdrop-filter: blur(20px) saturate(1.6);
+  -webkit-backdrop-filter: blur(20px) saturate(1.6);
+  border-bottom: 1px solid var(--border);
+  user-select: none; z-index: 29;
+}
+#format-bar[hidden] { display: none; }
+#format-bar button {
+  border: 0; background: transparent; border-radius: 7px;
+  padding: 5px 10px; font-size: 13px; color: var(--text);
+  transition: background 0.15s; white-space: nowrap;
+}
+#format-bar button:hover { background: var(--hover); color: var(--accent); }
+#format-bar button:active { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.fmt-sep { width: 1px; height: 18px; background: var(--border); margin: 0 6px; }
+
+/* ---------- 设置面板 ---------- */
+#settings-backdrop {
+  position: fixed; inset: 0; z-index: 100; display: grid; place-items: center;
+  background: rgba(0, 0, 0, 0.32); backdrop-filter: blur(6px);
+}
+#settings-backdrop[hidden] { display: none; }
+#settings {
+  width: min(480px, 92vw); max-height: 88vh; overflow-y: auto;
+  background: var(--surface); border-radius: 16px;
+  box-shadow: var(--shadow); padding: 22px 24px;
+}
+.settings-head { display: flex; align-items: center; justify-content: space-between; }
+.settings-head h3 { margin: 0; font-size: 17px; }
+.setting-group { padding: 16px 0 4px; border-top: 1px solid var(--border); margin-top: 14px; }
+.setting-title { font-weight: 700; font-size: 13px; margin-bottom: 8px; }
+.setting-desc { color: var(--text-2); font-size: 13px; line-height: 1.65; margin: 0 0 12px; }
+.primary-btn {
+  border: 0; border-radius: 9px; padding: 9px 16px; font-size: 13px;
+  background: var(--accent); color: #fff; font-weight: 600;
+}
+.primary-btn:hover { filter: brightness(1.08); }
+.setting-row {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 16px; padding: 8px 0; font-size: 14px;
+}
+.setting-row select {
+  border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px;
+  background: var(--surface); color: var(--text); font-family: inherit;
+}
+.setting-row input[type="range"] { accent-color: var(--accent); width: 150px; }
+.setting-row.check { justify-content: flex-start; cursor: pointer; }
+.setting-row.check input { accent-color: var(--accent); width: 16px; height: 16px; }
+
 /* ---------- 查找 / 草稿 ---------- */
 #find-bar, #draft-banner {
   display: flex; align-items: center; gap: 8px;
@@ -155,7 +209,7 @@ button { font-family: inherit; cursor: pointer; color: inherit; }
 #editor-wysiwyg .milkdown .ProseMirror {
   padding: 40px 48px 96px;
 }
-#preview { line-height: 1.7; font-size: 16px; }
+#preview { line-height: 1.7; font-size: var(--editor-font-size); }
 .markdown-body h1 { font-size: 2em; line-height: 1.25; margin: 0.6em 0 0.5em; letter-spacing: -0.01em; }
 .markdown-body h2 { font-size: 1.5em; margin: 1.1em 0 0.5em; padding-bottom: 0.3em; border-bottom: 1px solid var(--border); }
 .markdown-body h3 { font-size: 1.25em; margin: 1em 0 0.45em; }
@@ -217,7 +271,7 @@ button { font-family: inherit; cursor: pointer; color: inherit; }
   --crepe-font-title: var(--font);
   --crepe-font-code: var(--mono);
 }
-.milkdown .ProseMirror { line-height: 1.7; font-size: 16px; outline: none; min-height: 60vh; }
+.milkdown .ProseMirror { line-height: 1.7; font-size: var(--editor-font-size); outline: none; min-height: 60vh; }
 
 /* CodeMirror 源码模式 */
 #editor-source .cm-editor { height: 100%; font-family: var(--mono); font-size: 14.5px; background: transparent; }

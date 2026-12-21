@@ -74,6 +74,11 @@ export function watchFile(path: string | null): Promise<void> {
   return invoke("watch_file", { path });
 }
 
+/** 打开 Windows「默认应用」设置页（设 .md 默认打开方式） */
+export function openDefaultAppsSettings(): Promise<void> {
+  return invoke("open_default_apps_settings");
+}
+
 export function takePendingFiles(): Promise<string[]> {
   return invoke<string[]>("take_pending_files");
 }

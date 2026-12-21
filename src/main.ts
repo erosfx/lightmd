@@ -3,14 +3,15 @@ import "./styles.css";
 import {
   isTauri, baseName, pickOpenFile, pickSaveFile, readTextFile, writeTextFile,
   watchFile, takePendingFiles, onExternalChange, onOpenFiles, onNativeDrop,
-  openExternal, getCurrentWindow,
+  openExternal, getCurrentWindow, openDefaultAppsSettings,
 } from "./features/platform";
 import { renderMarkdown, parseOutline, countWords, type Heading } from "./features/reader";
-import { WysiwygEditor, SourceEditor } from "./features/editor";
+import { WysiwygEditor, SourceEditor, type FormatAction } from "./features/editor";
 import {
   loadRecent, pushRecent, loadThemePref, saveThemePref, applyTheme,
   saveDraft, loadDraft, clearDraft, loadAutosave, saveAutosave,
-  type ThemePref,
+  loadSettings, saveSettings,
+  type ThemePref, type AppSettings,
 } from "./features/workspace";
 import { buildStandaloneHtml, downloadText } from "./features/export";
 
@@ -71,10 +72,11 @@ const doc: DocState = {
   bom: false,
 };
 
-let mode: Mode = "wysiwyg";
+const settings: AppSettings = loadSettings();
+let mode: Mode = "wysiwyg"; // 启动时按 settings.defaultMode 切换
 let themePref: ThemePref = loadThemePref();
 let autosave = loadAutosave();
-let outlineVisible = false;
+let outlineVisible = settings.outlineDefault;
 let externalPromptOpen = false;
 let findIndex = -1;
 
@@ -120,6 +122,43 @@ function showModal(title: string, body: string, buttons: ModalButton[]): Promise
       };
       actions.appendChild(btn);
     }
+  });
+}
+
+/** 带输入框的弹窗（插入链接/图片地址）；取消返回 null */
+function promptModal(title: string, placeholder: string, initial = ""): Promise<string | null> {
+  return new Promise((resolve) => {
+    $("modal-title").textContent = title;
+    const body = $("modal-body");
+    body.innerHTML = "";
+    const input = document.createElement("input");
+    input.type = "text";
+    input.placeholder = placeholder;
+    input.value = initial;
+    input.style.cssText =
+      "width:100%;border:1px solid var(--border);border-radius:8px;padding:9px 12px;background:var(--surface);color:var(--text);font-family:inherit;outline:none";
+    body.appendChild(input);
+    const actions = $("modal-actions");
+    actions.innerHTML = "";
+    const backdrop = $("modal-backdrop");
+    backdrop.hidden = false;
+    const finish = (value: string | null) => {
+      backdrop.hidden = true;
+      resolve(value);
+    };
+    const cancel = document.createElement("button");
+    cancel.textContent = "取消";
+    cancel.onclick = () => finish(null);
+    const ok = document.createElement("button");
+    ok.textContent = "插入";
+    ok.className = "primary";
+    ok.onclick = () => finish(input.value.trim() || null);
+    input.onkeydown = (e) => {
+      if (e.key === "Enter") ok.click();
+      if (e.key === "Escape") finish(null);
+    };
+    actions.append(cancel, ok);
+    setTimeout(() => input.focus(), 50);
   });
 }
 
@@ -203,6 +242,7 @@ async function setMode(next: Mode): Promise<void> {
   $("editor-wysiwyg").hidden = mode !== "wysiwyg";
   $("editor-source").hidden = mode !== "source";
   $("preview").hidden = mode !== "preview";
+  $("format-bar").hidden = mode === "preview";
   if (mode === "wysiwyg") await wysiwyg.load(doc.markdown);
   if (mode === "source") source.load(doc.markdown);
   if (mode === "preview") renderPreview();
@@ -506,6 +546,92 @@ function bindUi(): void {
     toast(autosave ? "自动保存已开启" : "自动保存已关闭");
   };
 
+  // 常驻格式工具栏
+  $("format-bar").querySelectorAll<HTMLButtonElement>("button[data-format]").forEach((btn) => {
+    btn.addEventListener("mousedown", (e) => e.preventDefault()); // 保住编辑器选区
+    btn.onclick = async () => {
+      const action = btn.dataset.format as FormatAction;
+      let payload: string | undefined;
+      if (action === "link") {
+        const url = await promptModal("插入链接", "https://…", "https://");
+        if (!url) return;
+        payload = url;
+      }
+      if (action === "image") {
+        const url = await promptModal(
+          "插入图片",
+          "图片地址或相对路径，如 图片/示例.png",
+        );
+        if (!url) return;
+        payload = url;
+      }
+      if (mode === "wysiwyg") {
+        if (!wysiwyg.execFormat(action, payload)) toast("先把光标放到要格式化的位置");
+      } else if (mode === "source") {
+        source.applyFormat(action, payload);
+      }
+    };
+  });
+
+  // 设置面板
+  const settingsBackdrop = $("settings-backdrop");
+  const syncSettingsUi = () => {
+    ($("set-theme") as HTMLSelectElement).value = themePref;
+    ($("set-default-mode") as HTMLSelectElement).value = settings.defaultMode;
+    ($("set-font-size") as HTMLInputElement).value = String(settings.fontSize);
+    $("set-font-size-val").textContent = `${settings.fontSize}px`;
+    ($("set-autosave") as HTMLInputElement).checked = autosave;
+    ($("set-outline") as HTMLInputElement).checked = settings.outlineDefault;
+  };
+  $("btn-settings").onclick = () => {
+    syncSettingsUi();
+    settingsBackdrop.hidden = false;
+  };
+  $("settings-close").onclick = () => (settingsBackdrop.hidden = true);
+  settingsBackdrop.addEventListener("click", (e) => {
+    if (e.target === settingsBackdrop) settingsBackdrop.hidden = true;
+  });
+  $("btn-default-app").onclick = async () => {
+    if (!isTauri) {
+      toast("桌面版中可一键打开 Windows 默认应用设置");
+      return;
+    }
+    try {
+      await openDefaultAppsSettings();
+      toast("在系统设置中搜索「.md」，选择 LightMD");
+    } catch (e) {
+      toast(String(e));
+    }
+  };
+  ($("set-theme") as HTMLSelectElement).onchange = (e) => {
+    themePref = (e.target as HTMLSelectElement).value as ThemePref;
+    saveThemePref(themePref);
+    applyTheme(themePref);
+  };
+  ($("set-default-mode") as HTMLSelectElement).onchange = (e) => {
+    settings.defaultMode = (e.target as HTMLSelectElement).value as Mode;
+    saveSettings(settings);
+    toast("下次启动生效");
+  };
+  ($("set-font-size") as HTMLInputElement).oninput = (e) => {
+    settings.fontSize = Number((e.target as HTMLInputElement).value);
+    $("set-font-size-val").textContent = `${settings.fontSize}px`;
+    document.documentElement.style.setProperty(
+      "--editor-font-size",
+      `${settings.fontSize}px`,
+    );
+    saveSettings(settings);
+  };
+  ($("set-autosave") as HTMLInputElement).onchange = (e) => {
+    autosave = (e.target as HTMLInputElement).checked;
+    saveAutosave(autosave);
+    autosaveToggle.checked = autosave;
+  };
+  ($("set-outline") as HTMLInputElement).onchange = (e) => {
+    settings.outlineDefault = (e.target as HTMLInputElement).checked;
+    saveSettings(settings);
+  };
+
   // 浏览器兜底：文件选择
   ($("file-picker") as HTMLInputElement).onchange = async (e) => {
     const file = (e.target as HTMLInputElement).files?.[0];
@@ -612,6 +738,7 @@ function bindUi(): void {
       $("btn-outline").click();
     } else if (e.key === "Escape") {
       $("find-bar").hidden = true;
+      $("settings-backdrop").hidden = true;
       closeMenus();
     }
   });
@@ -699,8 +826,17 @@ async function bindTauri(): Promise<void> {
 /* ---------------- 启动 ---------------- */
 async function init(): Promise<void> {
   applyTheme(themePref);
+  document.documentElement.style.setProperty(
+    "--editor-font-size",
+    `${settings.fontSize}px`,
+  );
   bindUi();
   await wysiwyg.load(doc.markdown);
+  if (settings.defaultMode !== "wysiwyg") await setMode(settings.defaultMode);
+  if (outlineVisible) {
+    $("outline").hidden = false;
+    renderOutline();
+  }
   refreshChrome();
   await bindTauri();
   // 无待打开文件时才提示草稿恢复

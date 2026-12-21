@@ -146,6 +146,24 @@ fn watch_file(
     Ok(())
 }
 
+/// 打开 Windows「默认应用」设置页，让用户把 LightMD 设为 .md 默认打开方式
+/// （Windows 10/11 不允许应用自行抢占默认关联，必须经系统设置确认）
+#[tauri::command]
+fn open_default_apps_settings() -> Result<(), String> {
+    #[cfg(target_os = "windows")]
+    {
+        std::process::Command::new("cmd")
+            .args(["/C", "start", "", "ms-settings:defaultapps"])
+            .spawn()
+            .map_err(|e| format!("无法打开系统设置：{e}"))?;
+        Ok(())
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        Err("仅 Windows 支持".to_string())
+    }
+}
+
 fn main() {
     tauri::Builder::default()
         // 单实例必须最先注册：二次打开 .md 并入现有窗口
@@ -178,7 +196,8 @@ fn main() {
             read_text_file,
             write_text_file,
             take_pending_files,
-            watch_file
+            watch_file,
+            open_default_apps_settings
         ])
         .run(tauri::generate_context!())
         .expect("LightMD 启动失败");

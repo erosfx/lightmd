@@ -80,3 +80,30 @@ export function loadAutosave(): boolean {
 export function saveAutosave(on: boolean): void {
   localStorage.setItem(AUTOSAVE_KEY, on ? "on" : "off");
 }
+
+export interface AppSettings {
+  defaultMode: "wysiwyg" | "source" | "preview";
+  fontSize: number;
+  outlineDefault: boolean;
+}
+
+const SETTINGS_KEY = "lightmd.settings";
+
+export function loadSettings(): AppSettings {
+  const raw = readJson<Partial<AppSettings>>(SETTINGS_KEY, {});
+  return {
+    defaultMode:
+      raw.defaultMode === "source" || raw.defaultMode === "preview"
+        ? raw.defaultMode
+        : "wysiwyg",
+    fontSize:
+      typeof raw.fontSize === "number"
+        ? Math.min(22, Math.max(13, raw.fontSize))
+        : 16,
+    outlineDefault: raw.outlineDefault === true,
+  };
+}
+
+export function saveSettings(settings: AppSettings): void {
+  localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+}
