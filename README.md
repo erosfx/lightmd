@@ -4,11 +4,11 @@
 
 ## 下载
 
-正式版见 [LightMD 1.0.0](https://github.com/erosfx/lightmd/releases/tag/1.0.0)；以下为滚动更新的最新构建：
+当前正式版 **v1.1.0**（[全部版本](https://github.com/erosfx/lightmd/releases)）：
 
-- **安装包（推荐）**：[LightMD-setup.exe](https://github.com/erosfx/lightmd/releases/download/latest/LightMD-setup.exe)
+- **安装包（推荐）**：[LightMD-setup.exe](https://github.com/erosfx/lightmd/releases/download/1.1.0/LightMD-setup.exe)
   NSIS 安装，当前用户安装，注册 `.md` / `.markdown` 文件关联（双击直接打开）。
-- **免安装便携版**：[LightMD-portable.exe](https://github.com/erosfx/lightmd/releases/download/latest/LightMD-portable.exe)
+- **免安装便携版**：[LightMD-portable.exe](https://github.com/erosfx/lightmd/releases/download/1.1.0/LightMD-portable.exe)
 
 推送 `main` 分支后 GitHub Actions 自动云端构建并更新 Latest build；`v*` 标签发布版本版。
 
