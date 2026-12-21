@@ -4,7 +4,7 @@
 
 ## 下载
 
-正式版见 [Releases](https://github.com/erosfx/lightmd/releases)（当前 v1.0.0）；以下为滚动更新的最新构建：
+正式版见 [LightMD 1.0.0](https://github.com/erosfx/lightmd/releases/tag/1.0.0)；以下为滚动更新的最新构建：
 
 - **安装包（推荐）**：[LightMD-setup.exe](https://github.com/erosfx/lightmd/releases/download/latest/LightMD-setup.exe)
   NSIS 安装，当前用户安装，注册 `.md` / `.markdown` 文件关联（双击直接打开）。
