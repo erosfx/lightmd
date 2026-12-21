@@ -1,0 +1,90 @@
+name: build-windows
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Render smoke test
+        run: npm test
+
+      - name: Generate app icon
+        shell: bash
+        run: |
+          pip install --quiet pillow
+          python scripts/generate_icon.py
+          npx tauri icon app-icon.png
+
+      - name: Build Tauri app (NSIS installer + portable exe)
+        run: npm run tauri -- build --target x86_64-pc-windows-msvc
+
+      - name: Collect artifacts with stable names
+        shell: bash
+        run: |
+          mkdir -p dist-release
+          cp src-tauri/target/x86_64-pc-windows-msvc/release/LightMD.exe dist-release/LightMD-portable.exe
+          cp src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/*.exe dist-release/LightMD-setup.exe
+          ls -lh dist-release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lightmd-windows
+          path: dist-release/
+
+      - name: Publish rolling Latest build (main)
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Latest build
+          prerelease: true
+          body: |
+            LightMD 最新构建（推送 main 自动发布）。
+
+            - `LightMD-setup.exe`：NSIS 安装包（注册 .md 文件关联，当前用户安装）
+            - `LightMD-portable.exe`：免安装便携版
+
+            未签名程序首次运行可能触发 SmartScreen，点「更多信息 → 仍要运行」即可。
+          files: dist-release/*
+
+      - name: Publish versioned release (v* tag)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: LightMD ${{ github.ref_name }}
+          generate_release_notes: true
+          files: dist-release/*
