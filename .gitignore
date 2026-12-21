@@ -1,0 +1,9 @@
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/gen/
+# 图标由 scripts/generate_icon.py + `tauri icon` 在本地/CI 生成，不入库
+src-tauri/icons/
+app-icon.png
+*.log
+.DS_Store

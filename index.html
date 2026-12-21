@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>LightMD 轻阅</title>
+  </head>
+  <body>
+    <div id="app">
+      <!-- 自定义标题栏 / 工具栏（毛玻璃） -->
+      <header id="toolbar">
+        <div class="tb-left" data-tauri-drag-region>
+          <span class="logo" aria-hidden="true">M</span>
+          <div class="file-meta">
+            <span id="file-name">LightMD</span>
+            <span id="dirty-dot" class="dirty-dot" hidden title="有未保存的修改"></span>
+          </div>
+        </div>
+
+        <nav class="segmented" role="tablist" aria-label="编辑模式">
+          <button id="mode-wysiwyg" class="seg active" role="tab">所见即所得</button>
+          <button id="mode-source" class="seg" role="tab">源码</button>
+          <button id="mode-preview" class="seg" role="tab">预览</button>
+        </nav>
+
+        <div class="tb-actions">
+          <button id="btn-outline" class="icon-btn" title="大纲（Ctrl+\）"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h13"/></svg></button>
+          <button id="btn-open" class="icon-btn" title="打开文件（Ctrl+O）"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button>
+          <div class="menu-wrap">
+            <button id="btn-recent" class="icon-btn" title="最近文件"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button>
+            <div id="recent-menu" class="menu" hidden></div>
+          </div>
+          <button id="btn-save" class="icon-btn" title="保存（Ctrl+S）"><svg viewBox="0 0 24 24"><path d="M5 3h11l5 5v13H5z"/><path d="M8 3v5h8V3M8 21v-7h8v7"/></svg></button>
+          <div class="menu-wrap">
+            <button id="btn-export" class="icon-btn" title="导出"><svg viewBox="0 0 24 24"><path d="M12 15V4m0 0L8 8m4-4 4 4"/><path d="M5 13v7h14v-7"/></svg></button>
+            <div id="export-menu" class="menu" hidden>
+              <button data-export="html">导出 HTML</button>
+              <button data-export="pdf">导出 PDF（系统打印）</button>
+              <button data-export="saveas">另存为…（Ctrl+Shift+S）</button>
+            </div>
+          </div>
+          <button id="btn-theme" class="icon-btn" title="主题：跟随系统 / 浅色 / 深色"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none"/></svg></button>
+          <span class="win-controls" id="win-controls" hidden>
+            <button id="win-min" class="win-btn" title="最小化">−</button>
+            <button id="win-max" class="win-btn" title="最大化 / 还原">▢</button>
+            <button id="win-close" class="win-btn close" title="关闭">✕</button>
+          </span>
+        </div>
+      </header>
+
+      <!-- 查找替换 -->
+      <div id="find-bar" hidden>
+        <input id="find-input" type="text" placeholder="查找" />
+        <span id="find-count"></span>
+        <button id="find-prev" title="上一个">↑</button>
+        <button id="find-next" title="下一个">↓</button>
+        <input id="replace-input" type="text" placeholder="替换为" />
+        <button id="replace-one">替换</button>
+        <button id="replace-all">全部替换</button>
+        <button id="find-close" title="关闭（Esc）">✕</button>
+      </div>
+
+      <div id="draft-banner" hidden>
+        <span>检测到上次未保存的草稿。</span>
+        <button id="draft-restore">恢复草稿</button>
+        <button id="draft-discard">丢弃</button>
+      </div>
+
+      <main id="main">
+        <aside id="outline" hidden>
+          <div class="outline-title">大纲</div>
+          <nav id="outline-list"></nav>
+        </aside>
+        <section id="content">
+          <div id="editor-wysiwyg" class="pane"></div>
+          <div id="editor-source" class="pane" hidden></div>
+          <article id="preview" class="pane markdown-body" hidden></article>
+          <div id="drop-hint" hidden>松开以打开文件</div>
+        </section>
+      </main>
+
+      <footer id="statusbar">
+        <span id="status-path">未命名</span>
+        <span class="spacer"></span>
+        <label class="autosave"><input type="checkbox" id="autosave-toggle" checked /> 自动保存</label>
+        <span id="status-encoding">UTF-8</span>
+        <span id="status-count"></span>
+        <span id="status-msg"></span>
+      </footer>
+    </div>
+
+    <!-- 通用确认弹窗 -->
+    <div id="modal-backdrop" hidden>
+      <div id="modal" role="alertdialog" aria-modal="true">
+        <h3 id="modal-title"></h3>
+        <p id="modal-body"></p>
+        <div id="modal-actions"></div>
+      </div>
+    </div>
+
+    <div id="toast" hidden></div>
+    <input type="file" id="file-picker" accept=".md,.markdown,.txt,text/markdown,text/plain" hidden />
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
