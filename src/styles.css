@@ -1,6 +1,7 @@
 /* LightMD 苹果风设计令牌（计划书 §5） */
 :root {
   --accent: #007aff;
+  --caret: #0033cc;
   --bg: #f5f5f7;
   --surface: #ffffff;
   --surface-2: rgba(255, 255, 255, 0.72);
@@ -17,6 +18,7 @@
 }
 :root[data-theme="dark"] {
   --accent: #0a84ff;
+  --caret: #7db8ff;
   --bg: #1d1d1f;
   --surface: #2c2c2e;
   --surface-2: rgba(44, 44, 46, 0.72);
@@ -294,7 +296,9 @@ button { font-family: inherit; cursor: pointer; color: inherit; }
   --crepe-font-title: var(--font);
   --crepe-font-code: var(--mono);
 }
-.milkdown .ProseMirror { line-height: 1.7; font-size: var(--editor-font-size); outline: none; min-height: 60vh; }
+.milkdown .ProseMirror { line-height: 1.7; font-size: var(--editor-font-size); outline: none; min-height: 60vh; caret-color: var(--caret); color: var(--text); }
+#editor-wysiwyg .milkdown .ProseMirror ::selection, #editor-wysiwyg .milkdown .ProseMirror::selection { background: color-mix(in srgb, var(--accent) 35%, transparent); }
+input, textarea { caret-color: var(--caret); }
 
 /* 选中文字浮动菜单 / 块手柄 / 斜杠菜单：图标对比度拉满（此前误用边框色，几乎看不见） */
 #editor-wysiwyg .milkdown .milkdown-toolbar {
@@ -319,7 +323,8 @@ button { font-family: inherit; cursor: pointer; color: inherit; }
 /* CodeMirror 源码模式 */
 #editor-source .cm-editor { height: 100%; font-family: var(--mono); font-size: 14.5px; background: transparent; }
 #editor-source .cm-scroller { line-height: 1.65; padding: 24px 0 80px; }
-#editor-source .cm-content { max-width: 880px; margin: 0 auto; caret-color: var(--accent); }
+#editor-source .cm-content { max-width: 880px; margin: 0 auto; caret-color: var(--caret); }
+#editor-source .cm-cursor, #editor-source .cm-dropCursor { border-left: 2px solid var(--caret); }
 #editor-source .cm-gutters { background: transparent; border: 0; color: var(--text-2); }
 #editor-source .cm-activeLine, #editor-source .cm-activeLineGutter { background: var(--hover); }
 #editor-source .cm-selectionBackground { background: color-mix(in srgb, var(--accent) 22%, transparent) !important; }
