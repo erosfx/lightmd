@@ -5,7 +5,7 @@ import {
   watchFile, takePendingFiles, onExternalChange, onOpenFiles, onNativeDrop,
   openExternal, getCurrentWindow, openDefaultAppsSettings,
 } from "./features/platform";
-import { renderMarkdown, parseOutline, countWords, type Heading } from "./features/reader";
+import { renderMarkdown, parseOutline, countWords, normalizeHeadings, type Heading } from "./features/reader";
 import { WysiwygEditor, SourceEditor, type FormatAction } from "./features/editor";
 import {
   loadRecent, pushRecent, loadThemePref, saveThemePref, applyTheme,
@@ -81,9 +81,26 @@ let externalPromptOpen = false;
 let findIndex = -1;
 
 const wysiwyg = new WysiwygEditor($("editor-wysiwyg"), () => doc.path, onEdited);
-const source = new SourceEditor($("editor-source"), onEdited);
+const source = new SourceEditor($("editor-source"), onEdited, () => updateFormatActive());
 
 const dirty = () => doc.markdown !== doc.savedMarkdown;
+
+/** 常驻工具栏高亮当前光标/选区所处格式（标题等级、加粗、列表等） */
+function updateFormatActive(): void {
+  const active =
+    mode === "wysiwyg"
+      ? wysiwyg.getActiveFormats()
+      : mode === "source"
+        ? source.getActiveFormats()
+        : new Set<FormatAction>();
+  $("format-bar")
+    .querySelectorAll<HTMLButtonElement>("button[data-format]")
+    .forEach((btn) => {
+      const on = active.has(btn.dataset.format as FormatAction);
+      btn.classList.toggle("active", on);
+      btn.setAttribute("aria-pressed", String(on));
+    });
+}
 
 let toastTimer: number | undefined;
 function toast(msg: string): void {
@@ -190,6 +207,7 @@ function refreshChrome(): void {
   $("status-count").textContent = `${c.words} 字 · ${c.lines} 行`;
   document.title = `${dirty() ? "● " : ""}${doc.name} - LightMD`;
   if (outlineVisible) renderOutline();
+  updateFormatActive();
 }
 
 function renderOutline(): void {
@@ -276,6 +294,7 @@ async function loadDocument(
   encoding = "utf-8",
   bom = false,
 ): Promise<void> {
+  content = normalizeHeadings(content);
   doc.path = path;
   doc.name = name;
   doc.markdown = content;
@@ -570,7 +589,12 @@ function bindUi(): void {
       } else if (mode === "source") {
         source.applyFormat(action, payload);
       }
+      updateFormatActive();
     };
+  });
+  // 所见即所得选区变化时同步工具栏高亮
+  document.addEventListener("selectionchange", () => {
+    if (mode === "wysiwyg") updateFormatActive();
   });
 
   // 设置面板

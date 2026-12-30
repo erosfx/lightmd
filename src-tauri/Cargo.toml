@@ -1,6 +1,6 @@
 [package]
 name = "lightmd"
-version = "1.1.0"
+version = "1.2.0"
 description = "LightMD（轻阅）— 轻量 Markdown 阅读与编辑器"
 edition = "2021"
 

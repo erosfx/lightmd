@@ -73,6 +73,23 @@ export interface Heading {
   index: number; // 第几个标题，预览/WYSIWYG 跳转用
 }
 
+/**
+ * 规范化无空格标题：「#背景」→「# 背景」。
+ * 中文写作常省略 # 后的空格，CommonMark 不识别为标题；打开时在内存中补空格，
+ * 语义不变，下次保存写回标准写法。代码围栏内不动。
+ */
+export function normalizeHeadings(source: string): string {
+  const lines = source.split("\n");
+  let inFence = false;
+  return lines
+    .map((line) => {
+      if (/^\s*(```|~~~)/.test(line)) inFence = !inFence;
+      if (inFence) return line;
+      return line.replace(/^(#{1,6})(?=[^ #\s])/, "$1 ");
+    })
+    .join("\n");
+}
+
 export function parseOutline(source: string): Heading[] {
   const headings: Heading[] = [];
   const lines = source.split("\n");

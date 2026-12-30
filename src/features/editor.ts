@@ -14,7 +14,7 @@ import "@milkdown/crepe/theme/frame.css";
 import { EditorView, basicSetup } from "codemirror";
 import { markdown } from "@codemirror/lang-markdown";
 import { LanguageDescription, StreamLanguage } from "@codemirror/language";
-import { commandsCtx } from "@milkdown/kit/core";
+import { commandsCtx, editorViewCtx } from "@milkdown/kit/core";
 import {
   toggleStrongCommand, toggleEmphasisCommand, toggleInlineCodeCommand,
   wrapInHeadingCommand, turnIntoTextCommand, toggleBlockquoteCommand,
@@ -246,6 +246,66 @@ export class WysiwygEditor {
     return ok;
   }
 
+  /** 当前光标/选区所处的格式（供常驻工具栏高亮指示） */
+  getActiveFormats(): Set<FormatAction> {
+    const active = new Set<FormatAction>();
+    if (!this.crepe) return active;
+    this.crepe.editor.action((ctx) => {
+      const view = ctx.get(editorViewCtx);
+      const { selection } = view.state;
+      const { $from, from, to, empty } = selection;
+      let inList = false;
+      for (let depth = $from.depth; depth > 0; depth--) {
+        const node = $from.node(depth);
+        switch (node.type.name) {
+          case "heading": {
+            const level = Number(node.attrs.level) || 1;
+            if (level <= 3) active.add(`h${level}` as FormatAction);
+            break;
+          }
+          case "paragraph":
+            if (!inList) active.add("text");
+            break;
+          case "blockquote":
+            active.add("quote");
+            break;
+          case "bullet_list":
+            inList = true;
+            active.add("bullet");
+            break;
+          case "ordered_list":
+            inList = true;
+            active.add("ordered");
+            break;
+          case "list_item":
+            if (node.attrs.checked !== null && node.attrs.checked !== undefined) {
+              active.add("task");
+              active.delete("bullet");
+            }
+            break;
+          case "code_block":
+            active.add("codeblock");
+            break;
+        }
+      }
+      const markNames = new Set<string>();
+      if (empty) {
+        const marks = view.state.storedMarks ?? $from.marks();
+        marks.forEach((m) => markNames.add(m.type.name));
+      } else {
+        view.state.doc.nodesBetween(from, to, (node) => {
+          node.marks.forEach((m) => markNames.add(m.type.name));
+        });
+      }
+      if (markNames.has("strong")) active.add("bold");
+      if (markNames.has("emphasis")) active.add("italic");
+      if (markNames.has("strike_through")) active.add("strike");
+      if (markNames.has("inlineCode")) active.add("code");
+      if (markNames.has("link")) active.add("link");
+    });
+    return active;
+  }
+
   async destroy(): Promise<void> {
     if (this.crepe) {
       const c = this.crepe;
@@ -270,6 +330,7 @@ export class SourceEditor {
   constructor(
     private root: HTMLElement,
     private onChange: (markdown: string) => void,
+    private onSelection?: () => void,
   ) {}
 
   load(source: string): void {
@@ -282,6 +343,7 @@ export class SourceEditor {
           EditorView.lineWrapping,
           EditorView.updateListener.of((u) => {
             if (u.docChanged) this.onChange(u.state.doc.toString());
+            if (u.selectionSet || u.docChanged) this.onSelection?.();
           }),
         ],
       });
@@ -320,6 +382,30 @@ export class SourceEditor {
 
   focus(): void {
     this.view?.focus();
+  }
+
+  /** 当前行/选区所处的格式（供常驻工具栏高亮指示） */
+  getActiveFormats(): Set<FormatAction> {
+    const active = new Set<FormatAction>();
+    if (!this.view) return active;
+    const { from, to } = this.view.state.selection.main;
+    const line = this.view.state.doc.lineAt(from).text;
+    const heading = line.match(/^(#{1,3})\s/);
+    if (heading) active.add(`h${heading[1].length}` as FormatAction);
+    else if (/^>\s?/.test(line)) active.add("quote");
+    else if (/^[-*+]\s+\[[ xX]\]\s/.test(line)) active.add("task");
+    else if (/^[-*+]\s+/.test(line)) active.add("bullet");
+    else if (/^\d+[.)]\s+/.test(line)) active.add("ordered");
+    else active.add("text");
+    const around = this.view.state.sliceDoc(
+      Math.max(0, from - 2),
+      Math.min(this.view.state.doc.length, to + 2),
+    );
+    const selected = this.view.state.sliceDoc(from, to);
+    if (selected && around.includes(`**${selected}**`)) active.add("bold");
+    if (selected && around.includes(`~~${selected}~~`)) active.add("strike");
+    if (selected && around.includes(`\`${selected}\``)) active.add("code");
+    return active;
   }
 
   /** 源码模式格式工具栏：包裹选区 / 行首前缀 / 插入片段 */
