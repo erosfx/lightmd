@@ -299,6 +299,9 @@ button { font-family: inherit; cursor: pointer; color: inherit; }
 .milkdown .ProseMirror { line-height: 1.7; font-size: var(--editor-font-size); outline: none; min-height: 60vh; caret-color: var(--caret); color: var(--text); }
 #editor-wysiwyg .milkdown .ProseMirror ::selection, #editor-wysiwyg .milkdown .ProseMirror::selection { background: color-mix(in srgb, var(--accent) 35%, transparent); }
 input, textarea { caret-color: var(--caret); }
+/* Crepe 虚拟光标默认用 outline 色（我们映射为边框色，几乎看不见），强制改深蓝 */
+#editor-wysiwyg .milkdown .ProseMirror-focused { --prosemirror-virtual-cursor-color: var(--caret); }
+#editor-wysiwyg .milkdown .crepe-drop-cursor { background-color: var(--accent); opacity: 0.7; }
 
 /* 选中文字浮动菜单 / 块手柄 / 斜杠菜单：图标对比度拉满（此前误用边框色，几乎看不见） */
 #editor-wysiwyg .milkdown .milkdown-toolbar {
